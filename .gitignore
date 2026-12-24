@@ -1,0 +1,28 @@
+# Builds
+target/
+/dist/
+/runtimes/
+
+*.log
+*.zip
+*.pdb
+*.dmp
+*.dll
+!third-party/agility/*.dll
+!third-party/meshemu/bin/**/*.dll
+*.exe
+!third-party/meshemu/bin/meshemu/tools/*.exe
+__pycache__/
+
+# Files of the title, and what a run leaves behind
+*.rpf
+*.xvd
+*.xs
+*.vkr
+*.vkt
+*.partial
+/cache/
+/data/
+/dumps/
+/logs/
+vice.ini
