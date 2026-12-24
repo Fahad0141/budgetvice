@@ -8,7 +8,37 @@ continues, kept as they were written; files they name may be gone.
 PascalVODKA 0.9.16 (without its builds for processors that lack AVX2) on VODKA v0.9.1. The shader cache is made again
 once.
 
-Measured on a GTX 1060 6 GB with a Ryzen 5 3600 on 23 December, before VODKA 0.9.1 was merged and before the work on
+Against PascalVODKA 0.9.13 (on VODKA 0.7.5), on a GTX 1060 6 GB with a Ryzen 5 3600: the same automatic route at 1664x936 with
+FSR 0.8 and the same settings file of the game, one pass each, real frames in a second. "This" is a build of 23 December,
+before VODKA 0.9.1 was merged and before the work on driving below; 1.0.0 itself has not run this route yet.
+
+- PascalVODKA ran on 20 December without frame generation, this with MVFG 2x. v1.0 of the 0.9.7 fork ran on both days in the
+  same way, without on the 20th and with it on the 23rd, and gave the same average (16.1 fps over all ten views), so neither the
+  day nor frame generation explains the difference. Single views differed by up to 13 %, the number of long frames by more.
+- PascalVODKA had softer textures (`LARP_MIP_BIAS=1`) and other light. It ran for the first time, with an empty shader cache,
+  this with a filled one; both went over the route once before it counted.
+- PascalVODKA 0.9.14 to 0.9.16 name no change in speed and were not measured.
+
+| View | PascalVODKA 0.9.13 | this |
+|---|---|---|
+| Kitchen | 18.3 | 20.4 |
+| House and yard | 11.5 | 14.5 |
+| Busy road from above | 18.1 | 21.4 |
+| Busy road, fast drive | 12.7 | 17.9 (since the work on loading less) |
+| City crossing at night | 13.3 | 17.2 |
+| City centre from above at night | 15.6 | 21.0 |
+| Swamp from above | 12.7 | 16.5 |
+| Swamp shacks | 11.8 | 16.0 |
+| Average of these eight | 14.3 | 18.1 |
+| Worst 1 %, average of the eight | 9.7 | 12.4 |
+| Frames of 0.1 s or longer in the eight | 26 | 6 |
+| Video memory, median | 5,589 MB | 4,502 MB |
+| Over the memory Windows allows the title | 9 of 11 checks | 0 of 12 |
+
+Left out, because PascalVODKA was still preparing many shaders there: the night flight to the city (16.6 and 20.3) and the
+fast drive through the city at night (11.4 and 17.8). With them the averages are 14.2 and 18.3.
+
+Against v1.0 of the 0.9.7 fork, on 23 December, before VODKA 0.9.1 was merged and before the work on
 driving below: the same automatic route of ten views, one pass each, 1664x936 with FSR 0.8 and MVFG 2x, real frames
 counted.
 
@@ -16,7 +46,7 @@ counted.
 |---|---|---|
 | Average | 16.1 fps | 18.3 fps (+14 %), every view faster |
 | Fast drives | 17.0 fps | 18.7 fps (+10 %) |
-| Frames of 0.1 s or longer | 23 | 9 |
+| Frames of 0.1 s or longer | 5 to 23 in four passes | 9 and 10 in two |
 | Worst 1 % on the fast drives | 6.1 to 11.2 fps | 6.1 to 12.1 fps (hardly better) |
 | Video memory, median | 4,977 MB | 4,502 MB |
 
@@ -25,17 +55,18 @@ of its own, so compare within a line only:
 
 | | without | with |
 |---|---|---|
-| First set of fixes for long frames: worst 1 % | 8.0 fps | 9.4 fps |
-| Second set on top: worst 1 % | 9.9 fps | 11.8 fps |
+| First set of fixes for long frames, with three changes of VODKA 0.9.1: worst 1 % | 8.0 fps | 9.4 fps |
+| Second set on top: worst 1 % | 10.0 fps | 11.9 fps |
 | Frames of 0.1 s or longer in 10 s, first set, then second | 3.5, then 0.7 | 1.3, then none |
-| Pictures on the screen in a second (MVFG 2x), first set | 25 | 38 |
+| Pictures on the screen in a second (MVFG 2x), first set | 25 (433 of 870 generated ones) | 38 (1,170 of 1,181) |
 | Buildings and objects in full detail | after 2.0 s | after 0.9 s |
-| Slowest tenth of the textures sharp | after 2.1 s | after 1.5 s |
+| Nine of ten textures sharp | after 2.1 s | after 1.5 s |
 
 The last two have a price: 15.8 instead of 17.4 fps in fast drives, about half of it because more of the world is there
-to be drawn. The worst 1 % stay the same (10.1 fps), and standing still is a little faster (19.6 instead of 18.7 fps).
+to be drawn. The worst 1 % stay the same (10.1 fps), and standing still is a little faster (19.6 instead of 18.7 fps). With them 31 pictures a second reach the screen in fast drives,
+99 % of the generated ones.
 
-**Textures and buildings in time when driving fast**
+**Textures and buildings sooner when driving fast**
 
 Every fix from here on that names a switch is on and goes back to the old way with it.
 
@@ -155,6 +186,8 @@ neighbouring rays where hits and misses mix: 26 % less flicker in mirrored trees
 
 **Memory**
 
+- The pool of the title's render targets is laid out in tiles, kind by kind, on cards whose heaps hold one kind of resource:
+  889 MB instead of 1,346 on a GTX 1060 (`LARP_ALIAS_TILED_KINDS=0`).
 - Small copies take 4 KiB steps instead of 64 KiB where the Direct3D runtime allows it (#3758, SlickAmogus). It needs
   the Agility runtime in `D3D12\`, so the play profile no longer sets `LARP_AGILITY=0`.
 - Read buffers are freed when they are idle or too large (#3427, fantastic-candy; #5020, Ibn-batutta).

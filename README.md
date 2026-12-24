@@ -16,23 +16,28 @@ In the game: **F10** settings, **F9** frame rate, **Alt+Enter** full screen. You
 
 ## What is better
 
-| | Before | BudgetVice |
+BudgetVice is built on PascalVODKA. The same automatic test with both, on a GTX 1060 6 GB:
+
+| | PascalVODKA 0.9.13 | BudgetVice (test build, 23 December) |
 |---|---|---|
-| Average | 16.1 fps | **18.3 fps** |
-| Freezes of 0.1 s or longer | 23 | **9** |
-| Worst 1 % of frames in fast drives | 9.9 fps | **11.8 fps** |
-| Buildings in full detail after | 2.0 s | **0.9 s** |
-| Slowest textures sharp after | 2.1 s | **1.5 s** |
-| Flicker in trees | | **36 % less** |
-| Video memory | 4,977 MB | **4,502 MB** |
+| Average | 14.3 fps | **18.1 fps** |
+| Worst 1 % of frames | 9.7 fps | **12.4 fps** |
+| Frames of 0.1 s or longer, in 2 minutes | 26 | **6** |
+| Video memory | 5,589 MB | **4,502 MB** |
+| Over the memory Windows allows it | 9 of 11 checks | **0 of 12** |
 
-- **One simple launcher** instead of an installer and start scripts.
-- **Smoother driving:** fewer and shorter freezes, and the world loads in time.
-- **Frame generation** (2x) on cards that have none of their own.
-- **Calmer picture:** less flicker in trees and in the distance, and city lights at night.
-- **No missing roads or walls** while shaders are still being prepared.
+## What we changed
 
-*Before* is the previous version, or this one with the fix switched off. Measured on a GTX 1060 6 GB with a Ryzen 5 3600 and 16 GB of RAM, on the same automatic drives at 1664x936; only real frames count. The rows come from different tests with few passes: a guide, not a promise. Average, freezes and video memory were measured on 23 December, before the last work on loading, which costs about 1.6 fps in the fastest drives.
+- **3D models:** we reworked meshemu, the patch that lets GTX 10 cards draw them. One of the changes alone takes a frame from 65.8 to 58.9 ms. Far fewer roads and walls are missing while shaders are being prepared.
+- **Frame generation:** in fast drives, half of the generated pictures never reached the screen. Now 99 % do.
+- **Stutter:** two sets of fixes for long frames. In its test, the second raised the worst 1 % in fast drives from 10.0 to 11.9 fps.
+- **Loading:** at 150 km/h, buildings typically have their full detail after 0.9 s instead of 2.0.
+- **Trees:** 36 % less flicker while you stand still in the forest, with frame generation on.
+- **Game speed:** no slow motion between 10 and 15 fps.
+- **Newer base:** VODKA 0.9.1 instead of 0.7.5.
+- **Launcher:** one small window in place of the installer, the old launcher and the start scripts.
+
+*How it was measured:* with a Ryzen 5 3600 and 16 GB of RAM, at 1664x936 with FSR, one run each, real frames only. Most of the views stand still. Eight of ten count; in the other two PascalVODKA was still preparing shaders. It ran on 20 December without frame generation, BudgetVice with it. Version 1.0.0 is newer than the test build and has not run this test yet: it loads the world sooner, which costs about 1.6 fps in fast drives. The numbers in the list are from BudgetVice without and with the change. [All numbers](docs/history.md)
 
 ## Build it yourself
 

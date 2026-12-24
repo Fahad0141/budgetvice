@@ -2,7 +2,8 @@
 
 ## 1.0.0 (24 December 2026)
 
-The first version under this name. It continues gtx10-vodka-0.8 v1.0, which "before" means here.
+The first version under this name. It is built on PascalVODKA. Where a number is not compared with PascalVODKA by name, it
+is from this program without and with the change.
 
 **New**
 
@@ -12,26 +13,31 @@ The first version under this name. It continues gtx10-vodka-0.8 v1.0, which "bef
 
 **Faster and smoother**
 
-- 18.3 instead of 16.1 fps on average, and 9 instead of 23 freezes of 0.1 s or longer on the same route (measured on 23
-  December, before the work on loading below; so was the video memory).
-- The game's 3D models are drawn with less work: a whole frame takes 58.9 instead of 65.8 ms on the same drive.
-- Two sets of fixes for long frames while driving: the worst 1 % rose from 8.0 to 9.4 fps with the first, and from 9.9 to
-  11.8 fps with the second.
-- Buildings and textures load in time at 150 km/h. This costs 1.6 fps there, half of it because more is drawn.
-- Generated pictures reach the screen even when the card is full.
-- The game keeps its normal speed down to 10 fps; before, it went into slow motion below 15.
+- A test build of 23 December made 18.1 fps on average where PascalVODKA 0.9.13 made 14.3, and 6 frames of 0.1 s or longer
+  instead of 26 (eight views, one run each; the video memory below is from the same runs). It did not have the fixes for
+  stutter and loading below yet.
+- The game's 3D models are drawn with less work: a whole frame takes 58.9 instead of 65.8 ms on the same route. The patch
+  behind it, meshemu by JamieTheAnything and cicicitroen, was reworked for this: [what is new in
+  it](https://github.com/Fahad0141/budgetvice/blob/main/third-party/meshemu/CHANGELOG.md).
+- Two sets of fixes for long frames while driving: the worst 1 % rose from 8.0 to 9.4 fps with the first (together with
+  three changes of VODKA 0.9.1), and from 10.0 to 11.9 fps with the second.
+- Buildings and textures load sooner at 150 km/h: buildings typically have their full detail after 0.9 s instead of 2.0. This
+  costs 1.6 fps there, a little less than half of it because more is drawn.
+- Generated pictures reach the screen even when the card is full: 99 % of them in fast drives instead of 50 %.
+- The game keeps its normal speed down to 10 fps; without this it goes into slow motion below 15.
 
 **Better picture**
 
-- Trees: 36 % less flicker while standing in the forest.
+- Trees: 36 % less flicker while standing in the forest, with frame generation on.
 - Generated pictures flicker less and keep narrow lights at night (in recorded frames).
 - The city's own lights at night, and cleaner light indoors.
-- Pieces of the ground that were missing are drawn, and floors, walls and roads are no longer missing while shaders are
+- Pieces of the ground that were missing are drawn, and far fewer floors, walls and roads are missing while shaders are
   still being prepared.
 
 **Less memory**
 
-- 4,502 instead of 4,977 MB of video memory.
+- 4,502 MB of video memory where PascalVODKA 0.9.13 takes 5,589, and in 12 checks never over what Windows allows it
+  (PascalVODKA: in 9 of 11). The pool for the game's render targets takes 889 MB instead of 1,346.
 
 **Taken out**
 
