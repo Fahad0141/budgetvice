@@ -9,6 +9,10 @@
   10 starts stopped without the fix and 0 of 10 with it. From PascalVODKA PR #5; see docs/startup-frame-heap-race.md.
 - The sun is no longer missing in about one launch in three: the lighting split (`LARP_LIGHTING_SPLIT`) is now off
   unless set to `1` (34 of 87 launches without the sun with it on, 0 of 86 with it off; no measured fps cost).
+- No dark red shade on sunny orange ground: the indirect-light stand-in now adds the missing brightness as a whole
+  colour instead of taking the larger value per channel (clearly reddened shade 17-25 % of the yard before, 5 % after;
+  no frame cost). `LARP_AMBIENT_WHOLE=0`, or `whole=0` in `ambient-live.txt` while playing, brings the old way back.
+  From PascalVODKA 284c2bd7.
 
 ## 1.0.0 (24 December 2026)
 
