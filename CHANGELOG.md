@@ -1,5 +1,15 @@
 # Changes
 
+## Unreleased (pv-fixes)
+
+**Fixed**
+
+- The game no longer closes about five seconds after a start (0x80000003 at title+0x31F50): a call that would take
+  memory from a frame heap the game has not laid out yet now returns having done nothing. With the race forced, 10 of
+  10 starts stopped without the fix and 0 of 10 with it. From PascalVODKA PR #5; see docs/startup-frame-heap-race.md.
+- The sun is no longer missing in about one launch in three: the lighting split (`LARP_LIGHTING_SPLIT`) is now off
+  unless set to `1` (34 of 87 launches without the sun with it on, 0 of 86 with it off; no measured fps cost).
+
 ## 1.0.0 (24 December 2026)
 
 The first version under this name. It is built on PascalVODKA. Where a number is not compared with PascalVODKA by name, it
