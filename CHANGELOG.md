@@ -13,6 +13,9 @@
   colour instead of taking the larger value per channel (clearly reddened shade 17-25 % of the yard before, 5 % after;
   no frame cost). `LARP_AMBIENT_WHOLE=0`, or `whole=0` in `ambient-live.txt` while playing, brings the old way back.
   From PascalVODKA 284c2bd7.
+- Runs on CPUs without AVX2: the engine is built for x86-64-v3 (AVX2, FMA), so such a CPU stopped at once. The package
+  now also holds `engine\vodka-v2.exe`, built for x86-64-v2, and `vice.exe` starts it on a CPU without AVX2 or FMA
+  (about 39 MB more in the download; `build.ps1 -NoAvx2Engine` leaves it out).
 
 ## 1.0.0 (24 December 2026)
 
