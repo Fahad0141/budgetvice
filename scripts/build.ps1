@@ -12,7 +12,9 @@ A merged LLVM profile of the engine. Without one the engine is a few percent slo
 [CmdletBinding()]
 param(
     [string]$Runtimes,
-    [string]$ProfileData
+    [string]$ProfileData,
+    # Also build engine\vodka-v2.exe for CPUs without AVX2 (x86-64-v2); vice.exe picks it on such a CPU.
+    [switch]$NoAvx2Engine
 )
 
 $ErrorActionPreference = 'Stop'
@@ -116,6 +118,14 @@ try {
     $flags = @('-Ctarget-cpu=x86-64-v3')
     if ($ProfileData) { $flags += "-Cprofile-use=$(Resolve-Path $ProfileData)" }
     Invoke-Cargo larp $flags
+    if (-not $NoAvx2Engine) {
+        # The engine is built for x86-64-v3 (AVX2, FMA): on a CPU without them it stops at its
+        # first such instruction. A second engine for x86-64-v2, in its own target folder.
+        $v2 = @('-Ctarget-cpu=x86-64-v2')
+        if ($ProfileData) { $v2 += "-Cprofile-use=$(Resolve-Path $ProfileData)" }
+        $was = $env:CARGO_TARGET_DIR; $env:CARGO_TARGET_DIR = "$target-v2"
+        try { Invoke-Cargo larp $v2 } finally { $env:CARGO_TARGET_DIR = $was }
+    }
     Invoke-Cargo vice @('-Ctarget-feature=+crt-static')
 
     # --- Pack ------------------------------------------------------------------------------------
@@ -124,6 +134,7 @@ try {
     $mesh = "$root\third-party\meshemu"
     Copy-To $package "$target\release\vice.exe", "$root\README.md", "$root\CHANGELOG.md", "$root\CREDITS.md", "$root\LICENSE", "$root\docs"
     Copy-To $engine "$target\release\vodka.exe", "$mesh\bin\d3d12.dll", "$mesh\bin\meshemu", "$root\apps\larp\ambient-live.txt", "$Runtimes\SDL3.dll"
+    if (-not $NoAvx2Engine) { Copy-Item "$target-v2\release\vodka.exe" "$engine\vodka-v2.exe" -Force -ErrorAction Stop }
     Copy-To "$engine\D3D12" "$root\third-party\agility\D3D12Core.dll"
     Copy-To "$engine\fsr" ($files | Where-Object { $_[0] -like 'fsr\*' } | ForEach-Object { "$Runtimes\$($_[0])" })
     Copy-To "$engine\shader-replace" "$root\target\shader-replace\*"

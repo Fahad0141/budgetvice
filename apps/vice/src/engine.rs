@@ -104,12 +104,27 @@ max_tex_upgrades_per_frame = 10\r\n\
 world_height_shadow_quality = 2\r\n\
 shadow_long_shadows = on\r\n";
 
+/// Whether this CPU runs AVX2 and FMA, which `vodka.exe` is built to use.
+fn avx2() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        std::arch::is_x86_feature_detected!("avx2") && std::arch::is_x86_feature_detected!("fma")
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        true
+    }
+}
+
 impl Folders {
     pub fn engine(&self) -> PathBuf {
         self.root.join("engine")
     }
+    /// The engine: `vodka.exe`, built for x86-64-v3 (AVX2, FMA), or on a CPU
+    /// without AVX2 `vodka-v2.exe` beside it (x86-64-v2), when it is there.
     pub fn program(&self) -> PathBuf {
-        self.engine().join("vodka.exe")
+        let v2 = self.engine().join("vodka-v2.exe");
+        if !avx2() && v2.is_file() { v2 } else { self.engine().join("vodka.exe") }
     }
     pub fn answers(&self) -> PathBuf {
         self.root.join("vice.ini")

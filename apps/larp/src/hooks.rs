@@ -1702,6 +1702,48 @@ extern "system" fn global_table_bound_compute(context: u64, block: u64) -> u64 {
 /// the image at `base`, if it is a build we have them for, so that one
 /// thread rewrites a block's table in a frame and no other thread records
 /// from it meanwhile. Call before the title runs.
+/// The function that writes the view's constants into a table, as it was,
+/// and the address of the title's byte that says its frame heaps are laid
+/// out (0: not known, or found set).
+static VIEW_CONSTANTS: AtomicUsize = AtomicUsize::new(0);
+static FRAME_HEAPS_READY: AtomicUsize = AtomicUsize::new(0);
+
+/// Whether the title has yet to lay out its frame heaps.
+fn frame_heaps_missing() -> bool {
+    let ready = FRAME_HEAPS_READY.load(Ordering::Acquire);
+    if ready == 0 {
+        return false;
+    }
+    // SAFETY: the title's byte, in its mapped image. The title writes the
+    // heaps' words before it.
+    if unsafe { std::sync::atomic::AtomicU8::from_ptr(ready as *mut u8) }.load(Ordering::Acquire) == 0 {
+        return true;
+    }
+    FRAME_HEAPS_READY.store(0, Ordering::Release);
+    false
+}
+
+/// In place of `(context, table, view)`, which writes the view's constants
+/// into a table (`larp_game::hooks::GlobalTables::view_constants`): the
+/// function, but nothing while it would take memory from a frame heap the
+/// title has not laid out.
+///
+/// The loading screen's thread binds its first table two to three seconds
+/// before the thread that starts the title lays the heaps out. When the
+/// view's flag was set first, the function took a piece of a heap of no
+/// size and the title stopped with its `int3` (0x80000003 at
+/// title+0x31F50, about five seconds after the start). Here that call ends
+/// as the usual one does. 10 of 10 forced starts stopped without it, 0 of 10 with it.
+extern "system" fn view_constants_written(context: u64, table: u64, view: u64) -> u64 {
+    if table != 0 && view == 0 && frame_heaps_missing() {
+        return 0;
+    }
+    // SAFETY: the function as it was, three integer arguments.
+    let original: extern "system" fn(u64, u64, u64) -> u64 =
+        unsafe { std::mem::transmute(VIEW_CONSTANTS.load(Ordering::Acquire)) };
+    original(context, table, view)
+}
+
 pub fn global_tables(blake3_hex: &str, base: usize) {
     const WITHOUT: &str = "threads that record may rewrite a shared table of views while another reads it";
     let Some(tables) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.global_tables) else {
@@ -1729,6 +1771,20 @@ pub fn global_tables(blake3_hex: &str, base: usize) {
     // On partial installation keep the hooked path conservative and
     // never sample a byte that the other function could write unsynchronized.
     GLOBAL_TABLE_WRITTEN[1].store(if complete { tables.blocks } else { 0 }, Ordering::Release);
+    const STOPS: &str = "the title may stop about five seconds after a start (0x80000003)";
+    let Some(events) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.heap_events) else {
+        tracing::warn!("hook: none for this build (frame heaps laid out): {STOPS}");
+        return;
+    };
+    FRAME_HEAPS_READY.store(base + events.frame_heaps.ready, Ordering::Release);
+    let f = &tables.view_constants;
+    // SAFETY: as above.
+    match unsafe {
+        larp_loader::detour(base + f.rva, f.entry, f.rip_relative, view_constants_written as *const () as usize, &VIEW_CONSTANTS)
+    } {
+        Ok(()) => tracing::debug!("hook: view constants at title+{:#x} (frame heaps)", f.rva),
+        Err(e) => tracing::warn!("hook: view constants at title+{:#x} not placed: {e}; {STOPS}", f.rva),
+    }
 }
 
 /// The two fill functions as they were (graphics, async compute).

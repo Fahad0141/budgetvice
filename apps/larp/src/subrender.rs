@@ -4230,9 +4230,12 @@ fn subrender_defer_wake_enabled() -> bool {
     *ON.get_or_init(|| default_on(std::env::var("LARP_SUBRENDER_DEFER_WAKE").ok().as_deref()))
 }
 
+/// `LARP_LIGHTING_SPLIT` (off unless `1`): split the lighting pass across workers.
+/// Off by default: with it on the sun is missing in about one launch in three
+/// (34 of 87 launches vs 0 of 86 with it off, GTX 1080 Ti), at no measured fps cost.
 fn lighting_split_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| default_on(std::env::var("LARP_LIGHTING_SPLIT").ok().as_deref()))
+    *ON.get_or_init(|| default_off(std::env::var("LARP_LIGHTING_SPLIT").ok().as_deref()))
 }
 
 fn allow_three_way(sync: ThreeWaySync, toggle: Option<&str>) -> bool {

@@ -286,7 +286,7 @@ pub(crate) fn on(role: Role) -> bool {
 /// changes (a thread of ours looks every half second), its `key=value` lines
 /// setting the stand-in while the title runs: `ambient` (as `LARP_AMBIENT`;
 /// `0`: off), `once`, `chroma` (`1`: on), `air`, `specular`, `hue`, `self`,
-/// `calm`, `knee`, `least`, `most`, `night`, `scene`, `shape`, `gloss` (as their variables). For trying
+/// `calm`, `knee`, `least`, `most`, `night`, `scene`, `shape`, `gloss`, `whole` (as their variables). For trying
 /// settings without a restart.
 /// The trimmed value of an explicit `skip=` line in `ambient-live.txt`, if present.
 fn live_skip_line(text: &str) -> Option<&str> {
@@ -344,6 +344,7 @@ fn watch_live() {
                                 "air" => set_air_live(value),
                                 "specular" => set_specular_live(value),
                                 "chroma" => set_chroma_scrub_live(value == "1"),
+                                "whole" => set_whole_live(value != "0"),
                                 "hue" => set_hue_live(value),
                                 "self" => set_self_live(value),
                                 "calm" => set_calm_live(value),
@@ -663,6 +664,32 @@ pub(crate) fn set_chroma_scrub_live(on: bool) {
 
 fn chroma_scrub_for(env: Option<&std::ffi::OsStr>) -> bool {
     env.is_some_and(|v| v == "1")
+}
+
+/// `LARP_AMBIENT_WHOLE` (on by default, `0`: off; live `whole=`): the raise
+/// adds the brightness that is missing, whole colours at a time, and leaves
+/// the title's own light alone where it is bright enough. Off, it takes the
+/// larger of the two for each channel, as before: shade by day then had the
+/// sky's blue and green and the sunlit ground's red, a dark red on orange
+/// ground.
+fn whole_cell() -> &'static AtomicBool {
+    static ON: OnceLock<AtomicBool> = OnceLock::new();
+    ON.get_or_init(|| AtomicBool::new(whole_for(std::env::var("LARP_AMBIENT_WHOLE").ok().as_deref())))
+}
+
+fn whole_for(env: Option<&str>) -> bool {
+    env.map(str::trim) != Some("0")
+}
+
+fn set_whole_live(on: bool) {
+    whole_cell().store(on, AtomicOrdering::Relaxed);
+    tracing::info!(on, "ambient raise adds whole colours: updated live");
+}
+
+/// The raise's switches as the shader takes them: bit 0 the chroma scrub,
+/// bit 1 whole colours.
+fn raise_flags(chroma: bool, whole: bool) -> u32 {
+    u32::from(chroma) | u32::from(whole) << 1
 }
 
 /// A factor from a variable or a live line: empty is `default`, anything
@@ -1033,7 +1060,8 @@ cbuffer Set : register(b0) {
     float level; float constant; float strength; float radius;
     float near; float tan_y; uint width; uint height;
     float follow; float most; float air; float once;
-    uint chroma_scrub;
+    // Bit 0: the chroma scrub. Bit 1: the raise adds whole colours (`whole`).
+    uint flags;
     float least;
     float hue; float self_k;
     float calm; float knee;
@@ -1515,7 +1543,7 @@ void raise(uint3 at : SV_DispatchThreadID) {
     // a faint violet by the line above. The sky's light keeps green above
     // 0.4x blue, sunsets keep blue low, so neither is touched.
     if (was.b > 2.5 * was.g && was.b > was.r && was.b > 0.02) was = 0.0;
-    if (chroma_scrub != 0) {
+    if ((flags & 1) != 0) {
         // Opt-in chromatic probe-garbage scrub (`LARP_AMBIENT_CHROMA_SCRUB=1`):
         // acid-green (> 2.5x max(r, b)) and electric-cyan (r < 0.35 * min(g, b))
         // spikes left by unbuilt/stale screen probes on thin foliage edges.
@@ -1534,7 +1562,10 @@ void raise(uint3 at : SV_DispatchThreadID) {
     // title's own light, steady, is kept instead of an estimate that follows
     // what the screen shows (driving, 7/12); the top above stays whole, for
     // rooms by day lit by the sky the rays find through walls.
-    float3 now = max(was, found * least * lit_share());
+    float3 least_light = found * least * lit_share();
+    float3 now = (flags & 2) != 0
+        ? was + least_light * saturate(1.0 - dot(was, LUMA) / max(dot(least_light, LUMA), 1e-6))
+        : max(was, least_light);
     // A floor of its own, not from the screen (`night`): a place outdoors at
     // night that nothing on the screen lights was left black (7/12, by the
     // canal behind the first house). Faintly cool, as moonlight; shaded in the
@@ -2642,7 +2673,7 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
     words[MOST] = most.to_bits();
     words[10] = air().to_bits();
     words[11] = if once() { 1.0f32 } else { 0.0 }.to_bits();
-    words[12] = u32::from(chroma_scrub());
+    words[12] = raise_flags(chroma_scrub(), whole_cell().load(AtomicOrdering::Relaxed));
     words[LEAST] = least.to_bits();
     words[14] = hue().to_bits();
     words[15] = self_share().to_bits();
@@ -2859,6 +2890,17 @@ mod tests {
         assert_eq!(neutral_for_preset(1, Some(2.0)), None);
         assert_eq!(neutral_for_preset(2, Some(2.0)), None);
         assert_eq!(neutral_for_preset(0, None), None);
+    }
+
+    #[test]
+    fn whole_colours_are_on_unless_switched_off() {
+        assert!(whole_for(None));
+        assert!(whole_for(Some("1")));
+        assert!(!whole_for(Some(" 0 ")));
+        assert_eq!(raise_flags(false, false), 0);
+        assert_eq!(raise_flags(true, false), 1);
+        assert_eq!(raise_flags(false, true), 2);
+        assert_eq!(raise_flags(true, true), 3);
     }
 
     /// Any share above 0, however small, switches the stand-in on; 0 and
